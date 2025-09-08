@@ -231,6 +231,7 @@ public class CommonActions {
             driver.findElement(AppiumBy.androidUIAutomator(
                     "new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView("
                             + "new UiSelector().description(\"" + locator + "\"))"));
+            pause(1);
             System.out.println("✅ Scrolled to element: " + locator);
         } catch (Exception e) {
             System.out.println("❌ Failed to scroll to element: " + locator + " - " + e.getMessage());

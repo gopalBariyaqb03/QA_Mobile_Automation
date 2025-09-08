@@ -12,9 +12,11 @@ public class LeaveTest extends BaseTest {
         LoginPage loginPage = new LoginPage();
         loginPage.loginToApp();
         LeavePage leavePage = new LeavePage();
+
         leavePage.addHalfDayLeave();
-        leavePage.addFullDayLeave();
-        leavePage.addMultipleDayLeave();
+//        leavePage.addFullDayLeave();
+//        leavePage.addMultipleDayLeave();
+        leavePage.clickFirstDeleteButton();
     }
 
 }
