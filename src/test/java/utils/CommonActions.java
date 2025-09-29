@@ -8,18 +8,23 @@ import io.appium.java_client.android.nativekey.KeyEvent;
 import io.appium.java_client.touch.WaitOptions;
 import io.appium.java_client.touch.offset.PointOption;
 import org.openqa.selenium.*;
+import org.openqa.selenium.interactions.Pause;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
+import org.testng.Assert;
 import org.testng.Reporter;
 
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
+import org.openqa.selenium.interactions.PointerInput;
+import org.openqa.selenium.interactions.Sequence;
+
+import java.util.Collections;
+
 
 
 public class CommonActions {
@@ -69,11 +74,37 @@ public class CommonActions {
     public void click(By locator) {
         try {
             waitForElement(locator);
-            driver.findElement(locator).click();
-            System.out.println("✅ Clicked on element: " + locator);
+            WebElement element = driver.findElement(locator);
+
+            // Try normal click first
+            element.click();
+            System.out.println("✅ Clicked on element (standard): " + locator);
+
         } catch (Exception e) {
-            System.out.println("❌ Failed to click on element: " + locator + " - " + e.getMessage());
-            throw e;
+            System.out.println("⚠️ Standard click failed on: " + locator + " | Error: " + e.getMessage());
+
+            try {
+                // Retry using W3C Actions (tap by coordinates)
+                WebElement element = driver.findElement(locator);
+                int x = element.getRect().getX() + (element.getRect().getWidth() / 2);
+                int y = element.getRect().getY() + (element.getRect().getHeight() / 2);
+
+                PointerInput finger = new PointerInput(PointerInput.Kind.TOUCH, "finger");
+                Sequence tap = new Sequence(finger, 1)
+                        .addAction(finger.createPointerMove(Duration.ZERO,
+                                PointerInput.Origin.viewport(), x, y))
+                        .addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()))
+                        .addAction(new Pause(finger, Duration.ofMillis(200)))
+                        .addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
+
+                driver.perform(Collections.singletonList(tap));
+
+                System.out.println("✅ Clicked on element (W3C Actions tap): " + locator);
+
+            } catch (Exception ex) {
+                System.out.println("❌ Both standard click and W3C Actions tap failed on: " + locator + " | Error: " + ex.getMessage());
+                throw ex;
+            }
         }
     }
 
@@ -111,8 +142,9 @@ public class CommonActions {
         wait.until(ExpectedConditions.elementToBeClickable(locator));
     }
 
-    public void waitForElementToBeVisible(By locator) {
+    public WebElement waitForElementToBeVisible(By locator) {
         wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+        return null;
     }
 
     public void waitForElementToDisappear(By locator) {
@@ -144,6 +176,10 @@ public class CommonActions {
         }
     }
 
+    public boolean isElementPresent(By locator) {
+        List<WebElement> elements = driver.findElements(locator);
+        return !elements.isEmpty();
+    }
     // Mobile Specific Actions
     public void scrollDown() {
         Dimension size = driver.manage().window().getSize();
@@ -227,16 +263,36 @@ public class CommonActions {
 
     // Advanced Methods
     public void scrollToElement(By locator) {
-        try {
-            driver.findElement(AppiumBy.androidUIAutomator(
-                    "new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView("
-                            + "new UiSelector().description(\"" + locator + "\"))"));
-            pause(1);
-            System.out.println("✅ Scrolled to element: " + locator);
-        } catch (Exception e) {
-            System.out.println("❌ Failed to scroll to element: " + locator + " - " + e.getMessage());
+        int maxScrolls = 10;
+        boolean isFound = false;
+
+        for (int i = 0; i < maxScrolls; i++) {
+            try {
+                WebElement element = driver.findElement(locator);
+
+                if (element.isDisplayed()) {
+                    System.out.println("✅ Found element after scroll: " + locator);
+                    isFound = true;
+                    click(locator);
+                    break;
+                }
+            } catch (Exception e) {
+                try {
+                    driver.findElement(AppiumBy.androidUIAutomator(
+                            "new UiScrollable(new UiSelector().scrollable(true))"
+                                    + ".scrollForward()"));
+                    Thread.sleep(10);
+                } catch (Exception scrollErr) {
+                    System.out.println("⚠️ Scroll failed at attempt " + (i + 1) + ": " + scrollErr.getMessage());
+                }
+            }
+        }
+
+        if (!isFound) {
+            System.out.println("❌ Could not find element after " + maxScrolls + " scroll attempts: " + locator);
         }
     }
+
 
     public void hideKeyboard() {
         try {
@@ -802,7 +858,7 @@ public class CommonActions {
     }
 
     // Select Day After Tomorrow (+2)
-    public String selectDayAfterTomorrow() {
+        public String selectDayAfterTomorrow() {
         String dayAfterTomorrow = getFormattedDate(2);
         String dayAfterTomorrowxpath = "//android.view.View[@content-desc=\"" + dayAfterTomorrow + "\"]";
         System.out.println("✅ Selected Day After Tomorrow: " + dayAfterTomorrow);
@@ -810,7 +866,32 @@ public class CommonActions {
     }
 
 
+    public void assertToaster(String value) {
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(5));
+        try {
+            WebElement toastMsg = (WebElement) wait.until(
+                    ExpectedConditions.presenceOfElementLocated(By.xpath(value))
+            );
+            Assert.assertTrue(toastMsg.isDisplayed(), "❌ Toast not displayed!");
 
+            System.out.println("✅ Toast displayed: " + toastMsg.getText());
+        } catch (Exception e)
+        {
+            Assert.fail("❌ Toast did not appear!");
+
+        }
+    }
+
+    public void clearField(String xpath, String message) {
+        try {
+            By locator = By.xpath(xpath);
+            waitForElementToBeVisible(locator);
+            driver.findElement(locator).clear();
+            logPrint(message);
+        } catch (Exception e) {
+            logPrint("Unable to clear field: " + xpath + " - " + e.getMessage());
+        }
+    }
 
 
 }

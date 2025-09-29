@@ -18,7 +18,6 @@ public class BaseTest {
     public void setUp() {
 
         try {
-            // Read values from config.properties
             String appiumServerUrl = ConfigReader.getAppiumServerUrl();
             String deviceName = ConfigReader.getDeviceName();
             String platformVersion = ConfigReader.getPlatformVersion();
@@ -38,20 +37,18 @@ public class BaseTest {
             caps.setCapability("appium:appActivity", appActivity);
             caps.setCapability("appium:app", appPath);
             caps.setCapability("ignoreHiddenApiPolicyError", true);
-            caps.setCapability("skipServerInstallation", true);
+            caps.setCapability("skipServerInstallation", false); // safer on Android 14+
             caps.setCapability("noReset", true);
             caps.setCapability("fullReset", false);
-//            /*
+            caps.setCapability("autoGrantPermissions", true);
+//            caps.setCapability("appium:optionalIntentArguments", "-g");
 //            When both false app is start from after clear the catch
 //            and when fullReset - true and noReset - false that time app is re-install   */
 //            caps.setCapability("appium:noReset", false);
 //            caps.setCapability("appium:fullReset", false);
 
-            // Initialize driver using DriverManager
             AndroidDriver driver = new AndroidDriver(new URL(appiumServerUrl), caps);
             driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
-
-            // Set driver in DriverManager
             DriverManager.setDriver(driver);
 
             System.out.println("App launched successfully!");

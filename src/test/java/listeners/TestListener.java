@@ -12,21 +12,17 @@ import java.io.File;
 public class TestListener implements ITestListener {
 
     private static ExtentReports extent;
+
     private static ThreadLocal<ExtentTest> test = new ThreadLocal<>();
 
     public void onStart(org.testng.ITestContext context) {
-        // Create reports directory
         File reportsDir = new File("test-output/reports");
         if (!reportsDir.exists()) {
             reportsDir.mkdirs();
         }
-
-        // Initialize ExtentReports
         ExtentSparkReporter sparkReporter = new ExtentSparkReporter("test-output/reports/ExtentReport.html");
         extent = new ExtentReports();
         extent.attachReporter(sparkReporter);
-
-        // Add system information
         extent.setSystemInfo("Platform", "Android");
         extent.setSystemInfo("Device", "5434f104");
         extent.setSystemInfo("App Package", "com.streefi.vendor");
@@ -44,8 +40,6 @@ public class TestListener implements ITestListener {
 
     public void onTestFailure(ITestResult result) {
         test.get().fail("Test Failed: " + result.getThrowable().getMessage());
-
-        // Take screenshot on failure (optional)
         try {
             if (DriverManager.getDriver() != null) {
                 String screenshot = DriverManager.getDriver().getScreenshotAs(org.openqa.selenium.OutputType.BASE64);
@@ -64,4 +58,5 @@ public class TestListener implements ITestListener {
         extent.flush();
         System.out.println("📊 Test Report Generated: test-output/reports/ExtentReport.html");
     }
+
 }

@@ -67,6 +67,19 @@ public class ConfigReader {
         return getProperty("rsmEmail");
     }
 
+    public static String getMrName(){
+        return getProperty("mrName");
+    }
+
+    public static String getAsmName(){
+        return getProperty("asmName");
+    }
+
+    public static String getRsmName(){
+        return getProperty("rsmName");
+    }
+
+
     public static String getRsmPassword(){
         return getProperty("rsmPassword");
     }

@@ -14,7 +14,6 @@ public class BasePage {
         this.commonActions = new CommonActions(driver);
     }
 
-
     public String getCurrentActivity() {
         return driver.currentActivity();
     }
